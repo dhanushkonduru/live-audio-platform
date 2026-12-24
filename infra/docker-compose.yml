@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: live_audio
+      POSTGRES_DB: live_audio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/.env.local}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U live_audio -d live_audio"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    command: --config /etc/livekit.yaml --node-ip ${NODE_IP:?Set NODE_IP in infra/.env.local}
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_LOCAL_API_KEY:?Set LIVEKIT_LOCAL_API_KEY in infra/.env.local}: ${LIVEKIT_LOCAL_API_SECRET:?Set LIVEKIT_LOCAL_API_SECRET in infra/.env.local}"
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7880"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://live_audio:${POSTGRES_PASSWORD}@postgres:5432/live_audio
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in infra/.env.local}
+      LIVEKIT_API_KEY: ${LIVEKIT_LOCAL_API_KEY:?Set LIVEKIT_LOCAL_API_KEY in infra/.env.local}
+      LIVEKIT_API_SECRET: ${LIVEKIT_LOCAL_API_SECRET:?Set LIVEKIT_LOCAL_API_SECRET in infra/.env.local}
+      LIVEKIT_API_URL: http://livekit:7880
+      LIVEKIT_URL: ws://${NODE_IP}:7880
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      livekit:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

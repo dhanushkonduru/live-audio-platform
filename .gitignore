@@ -1,0 +1,44 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.db
+*.sqlite
+*.sqlite3
+
+# Flutter and Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Apple build output and machine-specific project settings
+Pods/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+Flutter/ephemeral/
+
+# Editors and operating system files
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Temporary logs and archives
+*.log
+*.zip
+*.tar
+*.tar.gz
